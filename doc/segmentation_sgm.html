@@ -25,33 +25,33 @@ MathJax.Hub.Config({
   },
   CommonHTML: { matchFontHeight: false, scale: 120 }
 });
-
 </script>
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.0/MathJax.js?config=TeX-AMS_CHTML"></script>
+
+<script async src="https://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML" type="text/javascript"></script>
 
 <body>
 <h1 id="segmentation-sgm">Segmentation SGM</h1>
 <div align="center">
-<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/segmentation_sgm.png" width=1024 ><br/> 図1：Segmentation SGMの入力(左)と出力(右)</p>
+<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/segmentation_sgm.png" width=1024 ><br/> �}1�FSegmentation SGM�̓���(��)�Əo��(�E)</p>
 </div>
 <h2 id="abstract">Abstract</h2>
-<p>Semi-Global Matching(SGM)は，精度と処理時間のバランスに優れたステレオマッチングの手法として広く用いられています．本稿では，SGMのコスト最小化の概念をセグメンテーションに応用した，<strong>Segmentation SGM</strong>について述べます．私たちはSegmentation SGMを組み込みGPU向けに実装・最適化し，Jetson TX2上で40~60FPSの性能を達成しています．</p>
-<h2 id="はじめに">はじめに</h2>
-<p>シーン中の障害物の認識およびその距離情報は，自動運転システムやロボティクスなど様々な分野で重要な役割を果たします．ステレオビジョンのシステムでは，左右の画像ペアから<strong>ステレオマッチング</strong>によって視差を計算し，各ピクセルの3次元上の距離を推定することができます．ステレオマッチング手法の中でも<strong>Semi-Global Matching</strong>(SGM)[1]は精度と処理時間のバランスに優れたアルゴリズムとして知られています．私たちは以前，SGMをGPU向けに実装した<a href="https://github.com/fixstars/libSGM">libSGM</a>を開発しています．</p>
-<p>SGMで得られたピクセルレベルの視差情報は，後段の処理でより抽象的な，物体のレベルに変換する必要があります．Daimler社の研究グループは，ピクセルレベルと物体レベルとの間を埋めるシーンの中間表現として<strong>Stixel</strong>[2][3]を提案しています．Stixelは図1(右)のように短冊状のセグメントを単位として物体の要素を表現するもので，ピクセルレベルの視差情報よりもコンパクトであり，かつ物体の要素を表現するのに十分というメリットがあります．</p>
-<p>本稿で述べるSegmentation SGMは，図1のように視差画像を入力としてStixelを計算するアルゴリズムです．Daimlerの手法[2][3]を基本的なコンセプトにしつつ，SGMのアルゴリズムを応用して物体のセグメンテーションを実現しました．また，私たちはこのアルゴリズムをGPU向けに実装し，リアルタイム処理も可能にしています．</p>
+<p>Semi-Global Matching(SGM)�́C���x�Ə������Ԃ̃o�����X�ɗD�ꂽ�X�e���I�}�b�`���O�̎�@�Ƃ��čL���p�����Ă��܂��D�{�e�ł́CSGM�̃R�X�g�ŏ����̊T�O���Z�O�����e�[�V�����ɉ��p�����C<strong>Segmentation SGM</strong>�ɂ��ďq�ׂ܂��D��������Segmentation SGM��g�ݍ���GPU�����Ɏ����E�œK�����CJetson TX2���40~60FPS�̐��\��B�����Ă��܂��D</p>
+<h2 id="�͂��߂�">�͂��߂�</h2>
+<p>�V�[�����̏�Q���̔F������т��̋������́C�����^�]�V�X�e���⃍�{�e�B�N�X�ȂǗl�X�ȕ���ŏd�v�Ȗ������ʂ����܂��D�X�e���I�r�W�����̃V�X�e���ł́C���E�̉摜�y�A����<strong>�X�e���I�}�b�`���O</strong>�ɂ���Ď������v�Z���C�e�s�N�Z����3������̋����𐄒肷�邱�Ƃ��ł��܂��D�X�e���I�}�b�`���O��@�̒��ł�<strong>Semi-Global Matching</strong>(SGM)[1]�͐��x�Ə������Ԃ̃o�����X�ɗD�ꂽ�A���S���Y���Ƃ��Ēm���Ă��܂��D�������͈ȑO�CSGM��GPU�����Ɏ�������<a href="https://github.com/fixstars/libSGM">libSGM</a>���J�����Ă��܂��D</p>
+<p>SGM�œ���ꂽ�s�N�Z�����x���̎������́C��i�̏����ł�蒊�ۓI�ȁC���̂̃��x���ɕϊ�����K�v������܂��DDaimler�Ђ̌����O���[�v�́C�s�N�Z�����x���ƕ��̃��x���Ƃ̊Ԃ𖄂߂�V�[���̒��ԕ\���Ƃ���<strong>Stixel</strong>[2][3]���Ă��Ă��܂��DStixel�͐}1(�E)�̂悤�ɒZ����̃Z�O�����g��P�ʂƂ��ĕ��̗̂v�f��\��������̂ŁC�s�N�Z�����x���̎����������R���p�N�g�ł���C�����̗̂v�f��\������̂ɏ\���Ƃ��������b�g������܂��D</p>
+<p>�{�e�ŏq�ׂ�Segmentation SGM�́C�}1�̂悤�Ɏ����摜����͂Ƃ���Stixel���v�Z����A���S���Y���ł��DDaimler�̎�@[2][3]����{�I�ȃR���Z�v�g�ɂ��CSGM�̃A���S���Y�������p���ĕ��̂̃Z�O�����e�[�V�������������܂����D�܂��C�������͂��̃A���S���Y����GPU�����Ɏ������C���A���^�C���������\�ɂ��Ă��܂��D</p>
 <h2 id="stereo-sgm">Stereo SGM</h2>
-<p>Segmentation SGMの説明の前に，ステレオマッチングにおけるSemi-Global Matching(Stereo SGM)を説明します．</p>
-<h3 id="ステレオマッチング">ステレオマッチング</h3>
-<p>左右の画像ペアが与えられたとき，左画像の各画素に対応する画素を，右画像から探す問題を考えます．左右の画像は平行化(Rectification)済みであり，対応点は左右の画像で同じ行$v$に見つけられるとします．左画像の画素$(u,v)$と右画像の画素$(u-d,v)$とが対応するとき，この水平方向の差$d$を視差と呼びます．</p>
-<p>Stereo SGMでは，画素${\bf p}=(u,v)$と$N$個の視差候補$d\in\{0,1,\cdots,N-1\}$について，対応の妥当性を与えるコスト関数$S({\bf p},d)$を定義し，コストが最も小さくなる$d$を求めることによって視差を推定します．</p>
+<p>Segmentation SGM�̐����̑O�ɁC�X�e���I�}�b�`���O�ɂ�����Semi-Global Matching(Stereo SGM)��������܂��D</p>
+<h3 id="�X�e���I�}�b�`���O">�X�e���I�}�b�`���O</h3>
+<p>���E�̉摜�y�A���^����ꂽ�Ƃ��C���摜�̊e��f�ɑΉ������f���C�E�摜����T�������l���܂��D���E�̉摜�͕��s��(Rectification)�ς݂ł���C�Ή��_�͍��E�̉摜�œ����s$v$�Ɍ�������Ƃ��܂��D���摜�̉�f$(u,v)$�ƉE�摜�̉�f$(u-d,v)$�Ƃ��Ή�����Ƃ��C���̐��������̍�$d$�������ƌĂт܂��D</p>
+<p>Stereo SGM�ł́C��f${\bf p}=(u,v)$��$N$�̎������$d\in\{0,1,\cdots,N-1\}$�ɂ��āC�Ή��̑Ó�����^����R�X�g�֐�$S({\bf p},d)$���`���C�R�X�g���ł��������Ȃ�$d$�����߂邱�Ƃɂ���Ď����𐄒肵�܂��D</p>
 <h3 id="matching-cost">Matching Cost</h3>
-<p>コストのベースとなるのが，画素間の類似度を表すマッチングコストです．Stereo SGMでは，計算量とロバスト性の面からCensus特徴量が有力とされています．Census特徴量は注目画素の輝度値と周辺画素の輝度値を比較し，その大小を1/0のビット列で表現したものです．特徴量間の類似度はビット列のハミング距離によって定義されます．</p>
+<p>�R�X�g�̃x�[�X�ƂȂ�̂��C��f�Ԃ̗ގ��x��\���}�b�`���O�R�X�g�ł��DStereo SGM�ł́C�v�Z�ʂƃ��o�X�g���̖ʂ���Census�����ʂ��L�͂Ƃ���Ă��܂��DCensus�����ʂ͒��ډ�f�̋P�x�l�Ǝ��Ӊ�f�̋P�x�l���r���C���̑召��1/0�̃r�b�g��ŕ\���������̂ł��D�����ʊԂ̗ގ��x�̓r�b�g��̃n�~���O�����ɂ���Ē�`����܂��D</p>
 <h3 id="cost-aggregation">Cost Aggregation</h3>
-<p>コスト最小化にマッチングコストだけを使用すると，テクスチャレスな領域などを十分に識別できず，誤対応を生みやすい問題があります．より正確な結果を得るため，視差の連続性(空間的に滑らかに変化すること)を制約としてコストに取り入れます．</p>
-<p>視差の連続性は上下左右に発生しているため，2次元の制約をかけるのが一般的ですが，SGMではこれを<strong>複数の1次元の制約を組み合わせたもの</strong>で近似します．制約を1次元に限定することで，動的計画法(DP)による効率的な最適化が可能になるというメリットが生まれます．</p>
-<p>画素${\bf p}$，視差$d$におけるコストを$L_{\bf r}({\bf p},d)$とします．${\bf r}$はDPを行う1次元の経路(Path)の方向ベクトルを表します．${\bf r}$は典型的には左右上下と対角方向の計8種類あります．</p>
-<p>$L_r({\bf p}, d)$は画像の端からスタートし，${\bf r}$方向に沿って漸化式的に計算します．</p>
+<p>�R�X�g�ŏ����Ƀ}�b�`���O�R�X�g�������g�p����ƁC�e�N�X�`�����X�ȗ̈�Ȃǂ��\���Ɏ��ʂł����C��Ή��𐶂݂₷����肪����܂��D��萳�m�Ȍ��ʂ𓾂邽�߁C�����̘A����(��ԓI�Ɋ��炩�ɕω����邱��)�𐧖�Ƃ��ăR�X�g�Ɏ�����܂��D</p>
+<p>�����̘A�����͏㉺���E�ɔ������Ă��邽�߁C2�����̐����������̂���ʓI�ł����CSGM�ł͂����<strong>������1�����̐����g�ݍ��킹������</strong>�ŋߎ����܂��D�����1�����Ɍ��肷�邱�ƂŁC���I�v��@(DP)�ɂ������I�ȍœK�����\�ɂȂ�Ƃ��������b�g�����܂�܂��D</p>
+<p>��f${\bf p}$�C����$d$�ɂ�����R�X�g��$L_{\bf r}({\bf p},d)$�Ƃ��܂��D${\bf r}$��DP���s��1�����̌o�H(Path)�̕����x�N�g����\���܂��D${\bf r}$�͓T�^�I�ɂ͍��E�㉺�ƑΊp�����̌v8��ނ���܂��D</p>
+<p>$L_r({\bf p}, d)$�͉摜�̒[����X�^�[�g���C${\bf r}$�����ɉ����đQ�����I�Ɍv�Z���܂��D</p>
 <p><br /><span class="math display">$$
 L_{\bf r}({\bf p},d) = C({\bf p},d) +
 \min \left\{ 
@@ -63,101 +63,101 @@ L_{\bf r}({\bf p}-{\bf r},d+1) &amp;+&amp; P_1 \\
 \end{array}
 \right.
 $$</span><br /></p>
-<p>$C({\bf p}, d)$はマッチングコストを表します．もう一方の$\min$で囲まれた項は，視差の連続性の制約を表します．意味合いとしては，前回アクセスした画素${\bf p}-{\bf r}$と現在の画素${\bf p}$の視差の値を比較して，</p>
+<p>$C({\bf p}, d)$�̓}�b�`���O�R�X�g��\���܂��D���������$\min$�ň͂܂ꂽ���́C�����̘A�����̐����\���܂��D�Ӗ������Ƃ��ẮC�O��A�N�Z�X������f${\bf p}-{\bf r}$�ƌ��݂̉�f${\bf p}$�̎����̒l���r���āC</p>
 <ul>
-<li><strong>視差の値が同じ$\to$ペナルティなし</strong>
+<li><strong>�����̒l������$\to$�y�i���e�B�Ȃ�</strong>
 <ul>
-<li>これは，物体の表面は局所的に奥行きが一定である，という先見情報に基づいています</li>
+<li>����́C���̂̕\�ʂ͋Ǐ��I�ɉ��s�������ł���C�Ƃ����挩���Ɋ�Â��Ă��܂�</li>
 </ul></li>
-<li><strong>視差の値が1だけ違う$\to$ペナルティ$P_1$を加算</strong>
+<li><strong>�����̒l��1�����Ⴄ$\to$�y�i���e�B$P_1$�����Z</strong>
 <ul>
-<li>物体には傾いた平面や曲面など，奥行きが少しずつ変化する部分もあります</li>
-<li>この場合には$P_1$というペナルティ値を足すことにします</li>
+<li>���̂ɂ͌X�������ʂ�ȖʂȂǁC���s�����������ω����镔��������܂�</li>
+<li>���̏ꍇ�ɂ�$P_1$�Ƃ����y�i���e�B�l�𑫂����Ƃɂ��܂�</li>
 </ul></li>
-<li><strong>視差の値が2以上違う$\to$ペナルティ$P_2$を加算</strong>
+<li><strong>�����̒l��2�ȏ�Ⴄ$\to$�y�i���e�B$P_2$�����Z</strong>
 <ul>
-<li>物体境界では奥行きが不連続であり，視差が急激に変化することもあります</li>
-<li>この不連続性を扱うため，一定以上の違いに対して一律で$P_2$というペナルティ値を足します</li>
+<li>���̋��E�ł͉��s�����s�A���ł���C�������}���ɕω����邱�Ƃ�����܂�</li>
+<li>���̕s�A�������������߁C���ȏ�̈Ⴂ�ɑ΂��Ĉꗥ��$P_2$�Ƃ����y�i���e�B�l�𑫂��܂�</li>
 </ul></li>
 </ul>
-<p>といった具合に，視差の不連続さに応じて異なるペナルティをかけているということになります．</p>
+<p>�Ƃ�������ɁC�����̕s�A�����ɉ����ĈقȂ�y�i���e�B�������Ă���Ƃ������ƂɂȂ�܂��D</p>
 <h3 id="winner-takes-all">Winner-Takes-All</h3>
-<p>以上のDPを全ての方向について行ったのち，その結果を足し合わせたものを$S({\bf p},d)$とします．</p>
+<p>�ȏ��DP��S�Ă̕����ɂ��čs�����̂��C���̌��ʂ𑫂����킹�����̂�$S({\bf p},d)$�Ƃ��܂��D</p>
 <p><br /><span class="math display">$$
 S({\bf p}, d) = \sum_{\bf r} L_{\bf r}({\bf p}, d)
 $$</span><br /></p>
-<p>最後に，各画素${\bf p}$について$S({\bf p},d)$が最小となる$d$を選択することで視差を得ます．この手続きをWinner-Takes-Allと呼びます．</p>
+<p>�Ō�ɁC�e��f${\bf p}$�ɂ���$S({\bf p},d)$���ŏ��ƂȂ�$d$��I�����邱�ƂŎ����𓾂܂��D���̎葱����Winner-Takes-All�ƌĂт܂��D</p>
 <p><br /><span class="math display">$$
 \newcommand{\argmin}{\mathop{\rm arg~min}\limits}
 {\rm disparity}({\bf p}) = \argmin_{d} S({\bf p},d)
 $$</span><br /></p>
 <h2 id="segmentation-sgm-1">Segmentation SGM</h2>
-<p>SGMは事前に定義した解集合(視差の候補)の中から最適なものを選ぶという点で，離散最適化問題と考えることができます．視差$d$のことをより一般的に「ラベル」と呼ぶことにすると，あるラベル$d$に対応するマッチングコストと，ラベル間の遷移に対するペナルティを適切に定義すれば，SGMは視差計算以外にも応用することができます．Segmentation SGMでは，ラベルを物体(Object)や路面(Ground)に対応させ，コストの最小化によってピクセル単位での分類を実現します．</p>
-<h3 id="データ視差分布のモデル">データ(視差分布)のモデル</h3>
-<p>視差画像が与えられ，適当な$u$について視差画像を垂直方向にスキャンした際の視差分布を考えます．図2はその例です．</p>
+<p>SGM�͎��O�ɒ�`�������W��(�����̌��)�̒�����œK�Ȃ��̂�I�ԂƂ����_�ŁC���U�œK�����ƍl���邱�Ƃ��ł��܂��D����$d$�̂��Ƃ�����ʓI�Ɂu���x���v�ƌĂԂ��Ƃɂ���ƁC���郉�x��$d$�ɑΉ�����}�b�`���O�R�X�g�ƁC���x���Ԃ̑J�ڂɑ΂���y�i���e�B��K�؂ɒ�`����΁CSGM�͎����v�Z�ȊO�ɂ����p���邱�Ƃ��ł��܂��DSegmentation SGM�ł́C���x���𕨑�(Object)��H��(Ground)�ɑΉ������C�R�X�g�̍ŏ����ɂ���ăs�N�Z���P�ʂł̕��ނ��������܂��D</p>
+<h3 id="�f�[�^�������z�̃��f��">�f�[�^(�������z)�̃��f��</h3>
+<p>�����摜���^�����C�K����$u$�ɂ��Ď����摜�𐂒������ɃX�L���������ۂ̎������z���l���܂��D�}2�͂��̗�ł��D</p>
 <div align="center">
-<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/models.png" width=1024><br/> 図2：データ(視差分布)のモデル</p>
+<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/models.png" width=1024><br/> �}2�F�f�[�^(�������z)�̃��f��</p>
 </div>
 <p><br/></p>
-<p>$v$に対する$d$の変化は，物体上ではほぼ一定，路面上では直線的です．そこで，ある区間で視差値が一定のものを物体(Object)，直線的に変化するものを路面(Ground)とし，視差分布はこれらの組み合わせで構成されているものと考えます．</p>
-<h3 id="ラベルの定義">ラベルの定義</h3>
-<p>物体(Object)に対応するラベルを以下のように定義します．</p>
-<p><br /><span class="math display">𝕆 = {<em>o</em><sub>0</sub>, <em>o</em><sub>1</sub>, ⋯, <em>o</em><sub><em>N</em> − 1</sub>}</span><br /></p>
-<p>$o_k \in \mathbb{O}$は視差値$k \in \{ 0, 1, \cdots , N-1 \}$を代表値としてもつ物体を表します．</p>
-<p>路面(Ground)に対応するラベルを$g$とします．</p>
-<p><br /><span class="math display">𝔾 = {<em>g</em>}</span><br /></p>
-<p>$g$に属する視差は$(v,d)$空間上で直線$d = av + b$上に分布しているとします．</p>
-<p>これらのラベルを合わせたものが全体のラベル集合です．</p>
-<p><br /><span class="math display">𝕃 = {𝕆|𝔾} = {<em>o</em><sub>0</sub>, <em>o</em><sub>1</sub>, ⋯, <em>o</em><sub><em>N</em> − 1</sub>, <em>g</em>}</span><br /></p>
-<p>Segmentation SGMは与えられた視差分布をもとに，各画素を$\mathbb{L}$のいずれかに分類する問題を解きます．</p>
+<p>$v$�ɑ΂���$d$�̕ω��́C���̏�ł͂قڈ��C�H�ʏ�ł͒����I�ł��D�����ŁC�����ԂŎ����l�����̂��̂𕨑�(Object)�C�����I�ɕω�������̂�H��(Ground)�Ƃ��C�������z�͂����̑g�ݍ��킹�ō\������Ă�����̂ƍl���܂��D</p>
+<h3 id="���x���̒�`">���x���̒�`</h3>
+<p>����(Object)�ɑΉ����郉�x�����ȉ��̂悤�ɒ�`���܂��D</p>
+<p><br /><span class="math display">={<em>o</em><sub>0</sub>,<em>o</em><sub>1</sub>,,<em>o</em><sub><em>N</em>1</sub>}</span><br /></p>
+<p>$o_k \in \mathbb{O}$�͎����l$k \in \{ 0, 1, \cdots , N-1 \}$���\�l�Ƃ��Ă����̂�\���܂��D</p>
+<p>�H��(Ground)�ɑΉ����郉�x����$g$�Ƃ��܂��D</p>
+<p><br /><span class="math display">={<em>g</em>}</span><br /></p>
+<p>$g$�ɑ����鎋����$(v,d)$��ԏ�Œ���$d = av + b$��ɕ��z���Ă���Ƃ��܂��D</p>
+<p>�����̃��x�������킹�����̂��S�̂̃��x���W���ł��D</p>
+<p><br /><span class="math display">={|}={<em>o</em><sub>0</sub>,<em>o</em><sub>1</sub>,,<em>o</em><sub><em>N</em>1</sub>,<em>g</em>}</span><br /></p>
+<p>Segmentation SGM�͗^����ꂽ�������z�����ƂɁC�e��f��$\mathbb{L}$�̂����ꂩ�ɕ��ނ�����������܂��D</p>
 <h3 id="dp">DP</h3>
-<p>コストの定義の前に，Segmentation SGMで行われるDPについて触れておきます．</p>
-<p>まず入力視差画像を5~10ピクセル程度の幅で水平方向に分割し，分割した各領域に対して水平方向のメディアンフィルタを適用します．これによって水平方向の画像幅の削減，ノイズの除去を行います．ここでは高さ方向への操作は行いません．</p>
-<p>その後，図3のように各列に対して上下方向のDPを行います．Stereo SGMと同様に，マッチングコストとラベルの遷移に対するペナルティから構成されるコストを，各画素について計算していきます．</p>
+<p>�R�X�g�̒�`�̑O�ɁCSegmentation SGM�ōs����DP�ɂ��ĐG��Ă����܂��D</p>
+<p>�܂����͎����摜��5~10�s�N�Z�����x�̕��Ő��������ɕ������C���������e�̈�ɑ΂��Đ��������̃��f�B�A���t�B���^��K�p���܂��D����ɂ���Đ��������̉摜���̍팸�C�m�C�Y�̏������s���܂��D�����ł͍��������ւ̑���͍s���܂���D</p>
+<p>���̌�C�}3�̂悤�Ɋe��ɑ΂��ď㉺������DP���s���܂��DStereo SGM�Ɠ��l�ɁC�}�b�`���O�R�X�g�ƃ��x���̑J�ڂɑ΂���y�i���e�B����\�������R�X�g���C�e��f�ɂ��Čv�Z���Ă����܂��D</p>
 <p><br /><span class="math display">$$
 L_{\bf r}({\bf p},l) = C({\bf p},l) + \min_{k} \{ L_{\bf r}({\bf p}-{\bf r},k) + M(k,l) \}
 $$</span><br /></p>
-<p>$C({\bf p},l)$はラベル$l \in \mathbb{L}$に対するマッチングコストを，$M(k,l)$はラベルが$k \to l$に遷移した場合のペナルティを表します．${\bf p}$は画像幅を削減した視差画像上での座標を表します．${\bf r}$はDPの方向ベクトルを表し，上下方向の2種類です．</p>
+<p>$C({\bf p},l)$�̓��x��$l \in \mathbb{L}$�ɑ΂���}�b�`���O�R�X�g���C$M(k,l)$�̓��x����$k \to l$�ɑJ�ڂ����ꍇ�̃y�i���e�B��\���܂��D${\bf p}$�͉摜�����팸���������摜��ł̍��W��\���܂��D${\bf r}$��DP�̕����x�N�g����\���C�㉺������2��ނł��D</p>
 <p><br /><span class="math display">$$
 {\bf r} = \{ (0,+1), (0,-1) \}
 $$</span><br /></p>
 <br/>
 <div align="center">
-<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/scan.png" width=256><br/> 図3：Segmentation SGMにおけるDP</p>
+<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/scan.png" width=256><br/> �}3�FSegmentation SGM�ɂ�����DP</p>
 </div>
 <p><br/></p>
-<p>このDPは水平方向の依存を考慮しないため，各列について並列に計算することができます．上から下方向，下から上方向の2つのDPの結果を足し合わせ，最後にWinner-Takes-Allで最小コストをとるラベルを選択します．</p>
-<h3 id="マッチングコストの定義">マッチングコストの定義</h3>
-<p>Segmentation SGMのDPで使用するマッチングコストを定義します．</p>
-<h4 id="物体のマッチングコスト">物体のマッチングコスト</h4>
-<p>座標${\bf p}$において視差値$d$が観測されているとします．このとき物体$o_k \in \mathbb{O}$のマッチングコストを以下のように定義します．</p>
+<p>����DP�͐��������̈ˑ����l�����Ȃ����߁C�e��ɂ��ĕ���Ɍv�Z���邱�Ƃ��ł��܂��D�ォ�牺�����C������������2��DP�̌��ʂ𑫂����킹�C�Ō��Winner-Takes-All�ōŏ��R�X�g���Ƃ郉�x����I�����܂��D</p>
+<h3 id="�}�b�`���O�R�X�g�̒�`">�}�b�`���O�R�X�g�̒�`</h3>
+<p>Segmentation SGM��DP�Ŏg�p����}�b�`���O�R�X�g���`���܂��D</p>
+<h4 id="���̂̃}�b�`���O�R�X�g">���̂̃}�b�`���O�R�X�g</h4>
+<p>���W${\bf p}$�ɂ����Ď����l$d$���ϑ�����Ă���Ƃ��܂��D���̂Ƃ�����$o_k \in \mathbb{O}$�̃}�b�`���O�R�X�g���ȉ��̂悤�ɒ�`���܂��D</p>
 <p><br /><span class="math display">$$
 C({\bf p},o_k) = |d - k|
 $$</span><br /></p>
-<p>$o_k$は視差値$k$を代表値としてもつことから，$k$からの距離$|d - k|$をコストとします．</p>
-<h4 id="路面のマッチングコスト">路面のマッチングコスト</h4>
-<p>次に，路面$g \in \mathbb{G}$のマッチングコストを以下のように定義します．</p>
+<p>$o_k$�͎����l$k$���\�l�Ƃ��Ă����Ƃ���C$k$����̋���$|d - k|$���R�X�g�Ƃ��܂��D</p>
+<h4 id="�H�ʂ̃}�b�`���O�R�X�g">�H�ʂ̃}�b�`���O�R�X�g</h4>
+<p>���ɁC�H��$g \in \mathbb{G}$�̃}�b�`���O�R�X�g���ȉ��̂悤�ɒ�`���܂��D</p>
 <p><br /><span class="math display">$$
 C({\bf p},g) = |d - f_g(v)|
 $$</span><br /></p>
-<p>$f_g(v)$は路面モデルにおいて期待される視差値$f_g(v)$であり，垂直位置$v$の1次関数で与えられます．</p>
-<p><br /><span class="math display"><em>f</em><sub><em>g</em></sub>(<em>v</em>) = <em>a</em><em>v</em> + <em>b</em></span><br /></p>
-<p>パラメータ$a,b$は，理論的にはカメラの高さと傾きから計算できますが，観測した視差値から推定することも可能です．路面に属する視差は$(v,d)$空間上で直線上に分布しているため，RANSACやHough変換などを用いて$a,b$を推定できます．</p>
-<p>ちなみに，$f_g(v_{\rm hor})=0$となるような$v_{\rm hor}$が画像の範囲内($0 \le v_{\rm hor} \le h-1$)に存在する可能性があります．これは水平線に対応しており，これより上部($v \lt v_{\rm hor}$)に路面は存在し得ないため，$g$を割り当てないよう考慮が必要です．</p>
-<h3 id="遷移ペナルティの定義">遷移ペナルティの定義</h3>
-<p>ラベルの遷移ペナルティを定義します．DPの方向として上から下，$v=0,1,\cdots,h-1$の順にスキャンする場合を考えます．前回アクセスした画素$v-1$と現在の画素$v$のラベルの遷移の仕方は大きく分類すると，以下の4種類になります．</p>
+<p>$f_g(v)$�͘H�ʃ��f���ɂ����Ċ��҂���鎋���l$f_g(v)$�ł���C�����ʒu$v$��1���֐��ŗ^�����܂��D</p>
+<p><br /><span class="math display"><em>f</em><sub><em>g</em></sub>(<em>v</em>)=<em>a</em><em>v</em>+<em>b</em></span><br /></p>
+<p>�p�����[�^$a,b$�́C���_�I�ɂ̓J�����̍����ƌX������v�Z�ł��܂����C�ϑ����������l���琄�肷�邱�Ƃ��\�ł��D�H�ʂɑ����鎋����$(v,d)$��ԏ�Œ�����ɕ��z���Ă��邽�߁CRANSAC��Hough�ϊ��Ȃǂ�p����$a,b$�𐄒�ł��܂��D</p>
+<p>���Ȃ݂ɁC$f_g(v_{\rm hor})=0$�ƂȂ�悤��$v_{\rm hor}$���摜�͈͓̔�($0 \le v_{\rm hor} \le h-1$)�ɑ��݂���\��������܂��D����͐������ɑΉ����Ă���C������㕔($v \lt v_{\rm hor}$)�ɘH�ʂ͑��݂����Ȃ����߁C$g$�����蓖�ĂȂ��悤�l�����K�v�ł��D</p>
+<h3 id="�J�ڃy�i���e�B�̒�`">�J�ڃy�i���e�B�̒�`</h3>
+<p>���x���̑J�ڃy�i���e�B���`���܂��DDP�̕����Ƃ��ďォ�牺�C$v=0,1,\cdots,h-1$�̏��ɃX�L��������ꍇ���l���܂��D�O��A�N�Z�X������f$v-1$�ƌ��݂̉�f$v$�̃��x���̑J�ڂ̎d���͑傫�����ނ���ƁC�ȉ���4��ނɂȂ�܂��D</p>
 <ul>
-<li>$o \to o$ (物体から物体)</li>
-<li>$o \to g$ (物体から路面)</li>
-<li>$g \to o$ (路面から物体)</li>
-<li>$g \to g$ (路面から路面)</li>
+<li>$o \to o$ (���̂��畨��)</li>
+<li>$o \to g$ (���̂���H��)</li>
+<li>$g \to o$ (�H�ʂ��畨��)</li>
+<li>$g \to g$ (�H�ʂ���H��)</li>
 </ul>
-次に各遷移についてペナルティを定義していきます．
+���Ɋe�J�ڂɂ��ăy�i���e�B���`���Ă����܂��D
 <div align="center">
-<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/transition_model.png" width=640><br/> 図4：ラベル間の遷移</p>
+<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/transition_model.png" width=640><br/> �}4�F���x���Ԃ̑J��</p>
 </div>
-<h4 id="o-to-oの遷移">$o \to o$の遷移</h4>
-<p>遷移前のラベルを$o_i$，遷移後のラベルを$o_j$とし，$o_i \to o_j$の遷移ペナルティを以下のように定義します．</p>
+<h4 id="o-to-o�̑J��">$o \to o$�̑J��</h4>
+<p>�J�ڑO�̃��x����$o_i$�C�J�ڌ�̃��x����$o_j$�Ƃ��C$o_i \to o_j$�̑J�ڃy�i���e�B���ȉ��̂悤�ɒ�`���܂��D</p>
 <p><br /><span class="math display">$$
 M(o_i,o_j)= \left\{ 
 \begin{array}{l}
@@ -167,12 +167,12 @@ P_2^{oo} &amp; (i \gt j) \\
 \end{array}
 \right.
 $$</span><br /></p>
-<p>ラベルが変化しない場合にコスト0とします．ポイントは$i \lt j$と$i \gt j$の場合です．</p>
-<p>$i \lt j$の場合を考えます．ラベルはその物体の代表視差値を表すので，遷移前の$o_i$が奥側(視差小)，遷移後の$o_j$が手前側(視差大)という関係性になります(図4左)．路面に直立する物体が前後に並ぶとこのような関係性になります．</p>
-<p>$i \gt j$の場合，遷移前の$o_i$が手前側(視差大)，遷移後の$o_j$が奥側(視差小)という関係性になります(図4中)．これは遷移前の物体が浮いていることになり，実際のシーンであまり起こらないと考えられます．※支柱によって支えられている道路標識などはこちらのパターンに当てはまることがあります．</p>
-<p>以上を考慮し，Segmentation SGMでは$P_2^{oo} \gt P_1^{oo} \gt 0$となるようにペナルティを設定しています．</p>
-<h4 id="o-to-gの遷移">$o \to g$の遷移</h4>
-<p>$o_k \to g$の遷移ペナルティを以下のように定義します．</p>
+<p>���x�����ω����Ȃ��ꍇ�ɃR�X�g0�Ƃ��܂��D�|�C���g��$i \lt j$��$i \gt j$�̏ꍇ�ł��D</p>
+<p>$i \lt j$�̏ꍇ���l���܂��D���x���͂��̕��̂̑�\�����l��\���̂ŁC�J�ڑO��$o_i$������(������)�C�J�ڌ��$o_j$����O��(������)�Ƃ����֌W���ɂȂ�܂�(�}4��)�D�H�ʂɒ������镨�̂��O��ɕ��ԂƂ��̂悤�Ȋ֌W���ɂȂ�܂��D</p>
+<p>$i \gt j$�̏ꍇ�C�J�ڑO��$o_i$����O��(������)�C�J�ڌ��$o_j$������(������)�Ƃ����֌W���ɂȂ�܂�(�}4��)�D����͑J�ڑO�̕��̂������Ă��邱�ƂɂȂ�C���ۂ̃V�[���ł��܂�N����Ȃ��ƍl�����܂��D���x���ɂ���Ďx�����Ă��铹�H�W���Ȃǂ͂�����̃p�^�[���ɓ��Ă͂܂邱�Ƃ�����܂��D</p>
+<p>�ȏ���l�����CSegmentation SGM�ł�$P_2^{oo} \gt P_1^{oo} \gt 0$�ƂȂ�悤�Ƀy�i���e�B��ݒ肵�Ă��܂��D</p>
+<h4 id="o-to-g�̑J��">$o \to g$�̑J��</h4>
+<p>$o_k \to g$�̑J�ڃy�i���e�B���ȉ��̂悤�ɒ�`���܂��D</p>
 <p><br /><span class="math display">$$
 M(o_k,g)= \left\{ 
 \begin{array}{l}
@@ -181,9 +181,9 @@ P_{\rm inv}^{og} &amp; {\rm otherwise} \\
 \end{array}
 \right.
 $$</span><br /></p>
-<p>物体から路面への遷移は物体の底部で発生し，その前後で視差値は共有されています(図4右)．従って，上式のとおり$k = f_g(v)$の場合のみ$P_1^{og}$，それ以外は$P_{\rm inv}^{og}$(この遷移は許可しない)とします．</p>
-<h4 id="g-to-oの遷移">$g \to o$の遷移</h4>
-<p>$g \to o_k$の遷移ペナルティを以下のように定義します．</p>
+<p>���̂���H�ʂւ̑J�ڂ͕��̂̒ꕔ�Ŕ������C���̑O��Ŏ����l�͋��L����Ă��܂�(�}4�E)�D�]���āC�㎮�̂Ƃ���$k = f_g(v)$�̏ꍇ�̂�$P_1^{og}$�C����ȊO��$P_{\rm inv}^{og}$(���̑J�ڂ͋����Ȃ�)�Ƃ��܂��D</p>
+<h4 id="g-to-o�̑J��">$g \to o$�̑J��</h4>
+<p>$g \to o_k$�̑J�ڃy�i���e�B���ȉ��̂悤�ɒ�`���܂��D</p>
 <p><br /><span class="math display">$$
 M(g, o_k)= \left\{ 
 \begin{array}{l}
@@ -192,21 +192,21 @@ P_{\rm inv}^{og} &amp; {\rm otherwise} \\
 \end{array}
 \right.
 $$</span><br /></p>
-<p>路面から物体への遷移を表しますが，遷移の直後は物体の上部を指していることになります．ここでは，少なくとも物体が手前側，$k &gt; f_g(v)$であることが想定されます(図4右)．$k \le f_g(v)$の場合，物体は地面に沈んでいることになり，ほぼ起こり得ないと考えられます．従って，上式のとおり$k &gt; f_g(v)$の場合のみ$P_2^{og}$，それ以外は$P_{\rm inv}^{og}$とします．</p>
-<h4 id="g-to-gの遷移">$g \to g$の遷移</h4>
-<p>$g \to g$の遷移ペナルティを以下のように定義します．</p>
-<p><br /><span class="math display"><em>M</em>(<em>g</em>, <em>g</em>) = 0</span><br /></p>
-<p>$o \to g$と同様に，ラベルが変化しない場合にコスト0とします．</p>
-<h4 id="逆方向のスキャン">逆方向のスキャン</h4>
-<p>ここまで，上から下にスキャンする場合の遷移ペナルティを定義しました．逆方向にスキャンする場合も，同様のやり方でペナルティを定義します．</p>
+<p>�H�ʂ��畨�̂ւ̑J�ڂ�\���܂����C�J�ڂ̒���͕��̂̏㕔���w���Ă��邱�ƂɂȂ�܂��D�����ł́C���Ȃ��Ƃ����̂���O���C$k &gt; f_g(v)$�ł��邱�Ƃ��z�肳��܂�(�}4�E)�D$k \le f_g(v)$�̏ꍇ�C���̂͒n�ʂɒ���ł��邱�ƂɂȂ�C�قڋN���蓾�Ȃ��ƍl�����܂��D�]���āC�㎮�̂Ƃ���$k &gt; f_g(v)$�̏ꍇ�̂�$P_2^{og}$�C����ȊO��$P_{\rm inv}^{og}$�Ƃ��܂��D</p>
+<h4 id="g-to-g�̑J��">$g \to g$�̑J��</h4>
+<p>$g \to g$�̑J�ڃy�i���e�B���ȉ��̂悤�ɒ�`���܂��D</p>
+<p><br /><span class="math display"><em>M</em>(<em>g</em>,<em>g</em>)=0</span><br /></p>
+<p>$o \to g$�Ɠ��l�ɁC���x�����ω����Ȃ��ꍇ�ɃR�X�g0�Ƃ��܂��D</p>
+<h4 id="�t�����̃X�L����">�t�����̃X�L����</h4>
+<p>�����܂ŁC�ォ�牺�ɃX�L��������ꍇ�̑J�ڃy�i���e�B���`���܂����D�t�����ɃX�L��������ꍇ���C���l�̂����Ńy�i���e�B���`���܂��D</p>
 <h3 id="region-merging">Region Merging</h3>
-<p>上下方向のDPの結果を足し合わせ，Winner-Takes-Allで各画素ごとに最小コストをとるラベルを選択します．後処理として，各列について同一ラベルが連続している領域を統合していき，1つのセグメントとして出力します．物体($\mathbb{O}$)に属するセグメントを抽出し，その視差値の大小でカラー描画した結果を図5に示します．</p>
+<p>�㉺������DP�̌��ʂ𑫂����킹�CWinner-Takes-All�Ŋe��f���Ƃɍŏ��R�X�g���Ƃ郉�x����I�����܂��D�㏈���Ƃ��āC�e��ɂ��ē��ꃉ�x�����A�����Ă���̈�𓝍����Ă����C1�̃Z�O�����g�Ƃ��ďo�͂��܂��D����($\mathbb{O}$)�ɑ�����Z�O�����g�𒊏o���C���̎����l�̑召�ŃJ���[�`�悵�����ʂ�}5�Ɏ����܂��D</p>
 <div align="center">
-<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/region_merging.png" width=1024><br/> 図5：Region Mergingの結果の例</p>
+<p><img src="https://github.com/fixstars/segmentation-sgm/wiki/images/region_merging.png" width=1024><br/> �}5�FRegion Merging�̌��ʂ̗�</p>
 </div>
-<h2 id="gpuへの実装">GPUへの実装</h2>
-<p>私たちはSegmentation SGMを組み込みGPU向けに実装・最適化しました．Segmentation SGMの計算量は大よそ画像幅$\times$画像高さ$\times$視差サイズに比例したものとなります. 高さ方向はDPの依存性のため並列化できませんが，幅方向は依存性が無いため容易に並列化可能です．視差(ラベル)方向のループもWarp Shuffleを利用して効率的に実装しています．</p>
-<p>私たちが以前に実装したStereo SGM(libSGM)とSegmentation SGMを組み合わせたシステムにおいて，Jetson TX2上で処理時間を計測した結果を以下の表に示します．</p>
+<h2 id="gpu�ւ̎���">GPU�ւ̎���</h2>
+<p>��������Segmentation SGM��g�ݍ���GPU�����Ɏ����E�œK�����܂����DSegmentation SGM�̌v�Z�ʂ͑�悻�摜��$\times$�摜����$\times$�����T�C�Y�ɔ�Ⴕ�����̂ƂȂ�܂�. ����������DP�̈ˑ����̂��ߕ��񉻂ł��܂��񂪁C�������͈ˑ������������ߗe�Ղɕ��񉻉\�ł��D����(���x��)�����̃��[�v��Warp Shuffle�𗘗p���Č����I�Ɏ������Ă��܂��D</p>
+<p>���������ȑO�Ɏ�������Stereo SGM(libSGM)��Segmentation SGM��g�ݍ��킹���V�X�e���ɂ����āCJetson TX2��ŏ������Ԃ��v���������ʂ��ȉ��̕\�Ɏ����܂��D</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -238,10 +238,10 @@ $$</span><br /></p>
 </tr>
 </tbody>
 </table>
-<p>Segmentation SGM単体では40~60FPSを達成しており，Stereo SGMと組み合わせて10~20FPSを達成しています．最新のJetson AGX Xavierでは未評価ですが，CUDAコア数がTX2の2倍あることから，さらなる性能向上が期待できるでしょう．</p>
-<h2 id="参考文献">参考文献</h2>
-<p>[1] H. Hirschmuller, “Accurate and Efficient Stereo Processing by Semi-Global Matching and Mutual Information,” Proc. IEEE Conf. Computer Vision and Pattern Recognition, vol. 2, pp. 807-814, June 2005.</p>
+<p>Segmentation SGM�P�̂ł�40~60FPS��B�����Ă���CStereo SGM�Ƒg�ݍ��킹��10~20FPS��B�����Ă��܂��D�ŐV��Jetson AGX Xavier�ł͖��]���ł����CCUDA�R�A����TX2��2�{���邱�Ƃ���C����Ȃ鐫�\���オ���҂ł���ł��傤�D</p>
+<h2 id="�Q�l����">�Q�l����</h2>
+<p>[1] H. Hirschmuller, �gAccurate and Efficient Stereo Processing by Semi-Global Matching and Mutual Information,�h Proc. IEEE Conf. Computer Vision and Pattern Recognition, vol.2, pp.807-814, June 2005.</p>
 <p>[2] D. Pfeiffer, U. Franke, Towards a global optimal multi-layer Stixel representation of dense 3D data, in: British Machine Vision Conference, 2011.</p>
-<p>[3] D. Pfeiffer, The Stixel world - a compact Medium-level representation for efficiently modeling dynamic three-dimensional environments, Ph.D. thesis, Humboldt-Universit¨at zu Berlin (2011).</p>
+<p>[3] D. Pfeiffer, The Stixel world - a compact Medium-level representation for efficiently modeling dynamic three-dimensional environments, Ph.D.thesis, Humboldt-Universit�Nat zu Berlin (2011).</p>
 </body>
 </html>
